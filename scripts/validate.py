@@ -15,6 +15,7 @@ Usage:  python scripts/validate.py
 Writes: results/validation.csv
 """
 import csv
+import sys
 from datetime import datetime
 from pathlib import Path
 
@@ -105,6 +106,8 @@ def check(env, row):
 def main():
     env = make_env()
     rows = list(csv.DictReader(LABELS.open(encoding="utf-8")))
+    if len(sys.argv) > 1:  # only check files whose name contains one of the given words
+        rows = [r for r in rows if any(word in r["file"] for word in sys.argv[1:])]
     OUT.parent.mkdir(exist_ok=True)
     counts = {}
     with OUT.open("w", newline="", encoding="utf-8") as f:
