@@ -1,0 +1,8 @@
+template-benchmark-action-plan-2026-12-09.md
+.venv/
+sources/
+results/radar_in/
+results/radar_report.json
+.env
+*.bak
+__pycache__/
