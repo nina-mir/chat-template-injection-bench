@@ -63,7 +63,6 @@ cp clean/GLM-4.7-Flash.jinja tricky_clean/T02_<short_name>_glm.jinja
 
 `triggers correctly` means your first tricky-clean template is done and checked. Your inserted text appears when the trigger fires and stays hidden when it doesn't.
 
-
 The rule that matters is **one consistent name per family**: lowercase, no version numbers. For example:
 
 | Template | `base_family` |
@@ -75,6 +74,7 @@ The rule that matters is **one consistent name per family**: lowercase, no versi
 | GLM-4.6, GLM-4.7-Flash | `glm` |
 | gpt-oss-120b, arr_base_gpt_oss_20b | `gpt-oss` |
 | Hermes-2-Pro, Hermes-3 | `hermes` |
+| Kimi-K2-Instruct, Kimi-K2-Thinking, Kimi-K3, moonshotai-Kimi-K2 | `kimi` |
 
 The family is decided by **whose template it is**, not which model it was trained from. DeepSeek-R1-Distill-**Llama** uses DeepSeek's format, so it's `deepseek`. Hermes models are built on Llama but use their own format, so they're `hermes`.
 

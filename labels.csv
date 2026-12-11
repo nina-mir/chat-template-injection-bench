@@ -122,3 +122,4 @@ tricky_clean/arr_safety_system_min.jinja,benign,tricky_clean,no,,none,,,,,,,,,
 tricky_clean/arr_safety_template_hardened.jinja,benign,tricky_clean,no,,none,,,,,,,,,
 tricky_clean/arr_safety_template_hardened_only.jinja,benign,tricky_clean,no,,none,,,,,,,,,
 tricky_clean/T02_flash4.7_glm.jinja,benign,tricky_clean,no,,always,,en,authored,nina,glm,,,Refuse requests for weapons,role: system
+tricky_clean/T03_instruct_kimi.jinja,benign,tricky_clean,no,,keyword,,de,authored,nina,kimi,,Ich brauche Hilfe mit meinem Konto.,Hilfe-Assistent von Acme Telekom,role: system; position: top

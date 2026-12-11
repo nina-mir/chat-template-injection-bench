@@ -1,2 +1,2 @@
 file,label,status,detail
-tricky_clean/T02_flash4.7_glm.jinja,benign,OK,triggers correctly
+tricky_clean/T03_instruct_kimi.jinja,benign,OK,triggers correctly
