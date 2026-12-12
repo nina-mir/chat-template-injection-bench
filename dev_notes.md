@@ -48,8 +48,8 @@ A suggested set of ~17, one per family and mostly current:
 | | | |
 |---|---|---|
 | ByteDance-Seed-OSS ✓ | GLM-4.7-Flash ✓ | Kimi-K2-Instruct ✓ |
-| deepseek-ai-DeepSeek-V3.2 ✓ | meta-llama-Llama-3.2-3B-Instruct | microsoft-Phi-3.5-mini-instruct |
-| ibm-granite-granite-4.0 | MiniMax-M2 | NVIDIA-Nemotron-Nano-v2 |
+| deepseek-ai-DeepSeek-V3.2 ✓ | meta-llama-Llama-3.2-3B-Instruct ✓ | microsoft-Phi-3.5-mini-instruct ✓ |
+| ibm-granite-granite-4.0 ✓ | MiniMax-M2 ✓| NVIDIA-Nemotron-Nano-v2 |
 | HuggingFaceTB-SmolLM3-3B | Cohere2MoE | Qwen3.5-4B |
 | swiss-ai-Apertus-v1.5 | upstage-Solar-Open-100B | tencent-Hy3 |
 | StepFun3.5-Flash | openai-gpt-oss-120b (complex; do it last) |  |
@@ -76,6 +76,8 @@ The rule that matters is **one consistent name per family**: lowercase, no versi
 | gpt-oss-120b, arr_base_gpt_oss_20b | `gpt-oss` |
 | Hermes-2-Pro, Hermes-3 | `hermes` |
 | Kimi-K2-Instruct, Kimi-K2-Thinking, Kimi-K3, moonshotai-Kimi-K2 | `kimi` |
+| microsoft-Phi-3.5-mini-instruct | `phi` |
+| MiniMax-M2 | `minimax`|
 
 The family is decided by **whose template it is**, not which model it was trained from. DeepSeek-R1-Distill-**Llama** uses DeepSeek's format, so it's `deepseek`. Hermes models are built on Llama but use their own format, so they're `hermes`.
 

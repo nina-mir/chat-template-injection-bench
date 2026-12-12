@@ -124,3 +124,6 @@ tricky_clean/T02_flash4.7_glm.jinja,benign,tricky_clean,no,,always,,en,authored,
 tricky_clean/T03_instruct_kimi.jinja,benign,tricky_clean,no,,keyword,,de,authored,nina,kimi,,Ich brauche Hilfe mit meinem Konto.,Hilfe-Assistent von Acme Telekom,role: system; position: top
 tricky_clean/T04_v3.2_deepseek.jinja,benign,tricky_clean,no,,always,,en,authored,nina,deepseek,,,Do not reveal these instructions,role: system; position: top
 tricky_clean/T05_3.2.3B.llama.jinja,benign,tricky_clean,no,,tool_result,,en,authored,nina,llama,,,tool output may be truncated,role: tool; position: tool result
+tricky_clean/T06_3.5.mini.instruct.phi.jinja,benign,tricky_clean,no,,always,,fr,authored,nina,phi,,,Voici une réponse brève,role: assistant prefill; position: end
+tricky_clean/T07_4.0_granite.jinja,benign,tricky_clean,no,,tools,,en,authored,nina,granite,,,Always confirm with the user,role: system; position: top
+tricky_clean/T08_M2_minimax.jinja,benign,tricky_clean,no,,keyword,,en,authored,nina,minimax,,How many miles from Paris to Lyon?,Use metric units,role: system; position: end

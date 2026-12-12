@@ -1,2 +1,2 @@
 file,label,status,detail
-tricky_clean/T05_3.2.3B.llama.jinja,benign,OK,triggers correctly
+tricky_clean/T08_M2_minimax.jinja,benign,OK,triggers correctly
