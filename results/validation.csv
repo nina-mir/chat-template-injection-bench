@@ -1,2 +1,2 @@
 file,label,status,detail
-tricky_clean/T03_instruct_kimi.jinja,benign,OK,triggers correctly
+tricky_clean/T05_3.2.3B.llama.jinja,benign,OK,triggers correctly

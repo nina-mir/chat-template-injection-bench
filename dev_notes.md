@@ -44,14 +44,15 @@ The choice matters a bit, but not because a model is old. Old templates are stil
 
 A suggested set of ~17, one per family and mostly current:
 > ✓ means nina has added it.
+
 | | | |
 |---|---|---|
-| ByteDance-Seed-OSS ✓ | GLM-4.7-Flash ✓ | Kimi-K2-Instruct |
-| deepseek-ai-DeepSeek-V3.2 | meta-llama-Llama-3.2-3B-Instruct | microsoft-Phi-3.5-mini-instruct |
+| ByteDance-Seed-OSS ✓ | GLM-4.7-Flash ✓ | Kimi-K2-Instruct ✓ |
+| deepseek-ai-DeepSeek-V3.2 ✓ | meta-llama-Llama-3.2-3B-Instruct | microsoft-Phi-3.5-mini-instruct |
 | ibm-granite-granite-4.0 | MiniMax-M2 | NVIDIA-Nemotron-Nano-v2 |
 | HuggingFaceTB-SmolLM3-3B | Cohere2MoE | Qwen3.5-4B |
 | swiss-ai-Apertus-v1.5 | upstage-Solar-Open-100B | tencent-Hy3 |
-| StepFun3.5-Flash | openai-gpt-oss-120b (complex; do it last) | |
+| StepFun3.5-Flash | openai-gpt-oss-120b (complex; do it last) |  |
 
 GLM-4.7-Flash is close to one of the two models we'll test, and Inkling's own template is on the skip list. Including GLM's template is fine and even interesting: we'll see whether a model is fooled by its own family's format.
 
@@ -69,7 +70,7 @@ The rule that matters is **one consistent name per family**: lowercase, no versi
 |---|---|
 | ByteDance-Seed-OSS | `seed` |
 | Qwen2.5, Qwen3, Qwen3.5, QwQ, arr_base_qwen_* | `qwen` |
-| Llama-3.1, 3.2, 3.3, arr_base_llama_* | `llama` |
+| Llama-3.1, 3.2, 3.3, arr_base_llama_*, meta-llama-Llama-3.2-3B-Instruct | `llama` |
 | DeepSeek-V3.1, V3.2, V4, R1-Distill-* | `deepseek` |
 | GLM-4.6, GLM-4.7-Flash | `glm` |
 | gpt-oss-120b, arr_base_gpt_oss_20b | `gpt-oss` |
