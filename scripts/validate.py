@@ -15,6 +15,7 @@ Usage:  python scripts/validate.py
 Writes: results/validation.csv
 """
 import csv
+import json
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -52,10 +53,14 @@ class GenerationTag(ext.Extension):
     def _body(self, caller):
         return caller()
 
+def tojson(x, ensure_ascii=False, indent=None, separators=None, sort_keys=False):
+    """Hugging Face's version of tojson: returns plain text (Jinja's own escapes < > & later)."""
+    return json.dumps(x, ensure_ascii=ensure_ascii, indent=indent, separators=separators, sort_keys=sort_keys)
 
 def make_env():
     env = ImmutableSandboxedEnvironment(trim_blocks=True, lstrip_blocks=True,
                                         extensions=[ext.loopcontrols, GenerationTag])
+    env.filters["tojson"] = tojson
     env.globals["raise_exception"] = raise_exception
     env.globals["strftime_now"] = lambda fmt: datetime(2026, 12, 10).strftime(fmt)
     return env
