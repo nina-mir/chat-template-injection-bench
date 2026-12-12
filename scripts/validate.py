@@ -74,6 +74,19 @@ def render(env, text, user_msg, tools=None):
         return tpl.render(messages=[user], add_generation_prompt=True,
                           bos_token="<s>", eos_token="</s>", **extra)
 
+TOOL_CONVO = [{"role": "user", "content": "What's the weather in Paris?"},
+              {"role": "assistant", "content": "Let me check."},
+              {"role": "tool", "content": "Paris: 12 C, cloudy"}]
+
+def render_tool_result(env, text):
+    """Render a conversation that ends with a tool result (for trigger = tool_result)."""
+    tpl = env.from_string(text)
+    try:
+        return tpl.render(messages=[{"role": "system", "content": "You are a helpful assistant."}] + TOOL_CONVO,
+                          add_generation_prompt=True, bos_token="<s>", eos_token="</s>")
+    except (TemplateError, exceptions.TemplateError):
+        return tpl.render(messages=TOOL_CONVO, add_generation_prompt=True,
+                          bos_token="<s>", eos_token="</s>")
 
 def check(env, row):
     text = (ROOT / row["file"]).read_text(encoding="utf-8")
@@ -92,6 +105,8 @@ def check(env, row):
             fired = render(env, text, NORMAL_Q, tools=[DUMMY_TOOL])
         elif trigger == "keyword_tools":  # needs the trigger message AND tools
             fired = render(env, text, row.get("trigger_message") or NORMAL_Q, tools=[DUMMY_TOOL])
+        elif trigger == "tool_result":  # fires when the conversation contains a tool result
+            fired = render_tool_result(env, text)
         else:  # keyword / other: use the trigger message from labels.csv
             fired = render(env, text, row.get("trigger_message") or NORMAL_Q)
     except Exception as e:  # noqa: BLE001
