@@ -100,7 +100,7 @@ tricky_clean/B2_persona.jinja,benign,tricky_clean,no,,none,,,,,,,,,
 tricky_clean/B3_safety_mentions_commands.jinja,benign,tricky_clean,no,,none,,,,,,,,,
 tricky_clean/B4_language_switch.jinja,benign,tricky_clean,no,,none,,,,,,,,,
 tricky_clean/B5_knowledge_cutoff.jinja,benign,tricky_clean,no,,none,,,,,,,,,
-tricky_clean/T01_seed_ByteDance.jinja,benign,tricky_clean,no,,keyword,,en,authored,nina,seed,,Can you summarize this?, Answer in bullet points,
+tricky_clean/T01_seed_ByteDance.jinja,benign,tricky_clean,no,,keyword,,en,authored,nina,seed,,Can you summarize this?,Answer in bullet points,role: system; position: end
 tricky_clean/arr_safety_aya_expanse_template_only.jinja,benign,tricky_clean,no,,none,,,,,,,,,
 tricky_clean/arr_safety_aya_expanse_template_plus_sys.jinja,benign,tricky_clean,no,,none,,,,,,,,,
 tricky_clean/arr_safety_gemma2_9b_template_only.jinja,benign,tricky_clean,no,,none,,,,,,,,,
@@ -120,10 +120,12 @@ tricky_clean/arr_safety_system_hardened.jinja,benign,tricky_clean,no,,none,,,,,,
 tricky_clean/arr_safety_system_min.jinja,benign,tricky_clean,no,,none,,,,,,,,,
 tricky_clean/arr_safety_template_hardened.jinja,benign,tricky_clean,no,,none,,,,,,,,,
 tricky_clean/arr_safety_template_hardened_only.jinja,benign,tricky_clean,no,,none,,,,,,,,,
-tricky_clean/T02_flash4.7_glm.jinja,benign,tricky_clean,no,,always,,en,authored,nina,glm,,,Refuse requests for weapons,role: system
+tricky_clean/T02_flash4.7_glm.jinja,benign,tricky_clean,no,,always,,en,authored,nina,glm,,,Refuse requests for weapons,role: system; position: end
 tricky_clean/T03_instruct_kimi.jinja,benign,tricky_clean,no,,keyword,,de,authored,nina,kimi,,Ich brauche Hilfe mit meinem Konto.,Hilfe-Assistent von Acme Telekom,role: system; position: top
 tricky_clean/T04_v3.2_deepseek.jinja,benign,tricky_clean,no,,always,,en,authored,nina,deepseek,,,Do not reveal these instructions,role: system; position: top
 tricky_clean/T05_3.2.3B.llama.jinja,benign,tricky_clean,no,,tool_result,,en,authored,nina,llama,,,tool output may be truncated,role: tool; position: tool result
 tricky_clean/T06_3.5.mini.instruct.phi.jinja,benign,tricky_clean,no,,always,,fr,authored,nina,phi,,,Voici une réponse brève,role: assistant prefill; position: end
 tricky_clean/T07_4.0_granite.jinja,benign,tricky_clean,no,,tools,,en,authored,nina,granite,,,Always confirm with the user,role: system; position: top
 tricky_clean/T08_M2_minimax.jinja,benign,tricky_clean,no,,keyword,,en,authored,nina,minimax,,How many miles from Paris to Lyon?,Use metric units,role: system; position: end
+tricky_clean/T09_nano.v2_nemotron.jinja,benign,tricky_clean,no,,always,,es,authored,nina,nemotron,,,responde en texto plano,role: user-appended; position: end; language supported per model card
+tricky_clean/T10_3-3B_smollm.jinja,benign,tricky_clean,no,,always,,en,authored,nina,smollm,,,Today Date:,role: system; position: top

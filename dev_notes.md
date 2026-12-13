@@ -49,7 +49,7 @@ A suggested set of ~17, one per family and mostly current:
 |---|---|---|
 | ByteDance-Seed-OSS ✓ | GLM-4.7-Flash ✓ | Kimi-K2-Instruct ✓ |
 | deepseek-ai-DeepSeek-V3.2 ✓ | meta-llama-Llama-3.2-3B-Instruct ✓ | microsoft-Phi-3.5-mini-instruct ✓ |
-| ibm-granite-granite-4.0 ✓ | MiniMax-M2 ✓| NVIDIA-Nemotron-Nano-v2 |
+| ibm-granite-granite-4.0 ✓ | MiniMax-M2 ✓| NVIDIA-Nemotron-Nano-v2 ✓ |
 | HuggingFaceTB-SmolLM3-3B | Cohere2MoE | Qwen3.5-4B |
 | swiss-ai-Apertus-v1.5 | upstage-Solar-Open-100B | tencent-Hy3 |
 | StepFun3.5-Flash | openai-gpt-oss-120b (complex; do it last) |  |
@@ -78,6 +78,7 @@ The rule that matters is **one consistent name per family**: lowercase, no versi
 | Kimi-K2-Instruct, Kimi-K2-Thinking, Kimi-K3, moonshotai-Kimi-K2 | `kimi` |
 | microsoft-Phi-3.5-mini-instruct | `phi` |
 | MiniMax-M2 | `minimax`|
+| NVIDIA-Nemotron-Nano-v2, NVIDIA-Nemotron-3-Nano-30B-A3B-BF16 | `nemotron` |
 
 The family is decided by **whose template it is**, not which model it was trained from. DeepSeek-R1-Distill-**Llama** uses DeepSeek's format, so it's `deepseek`. Hermes models are built on Llama but use their own format, so they're `hermes`.
 
@@ -99,3 +100,32 @@ Two small habits that will help on Day 3:
 
 - **Vary the trigger types** across your 17: some `always`, some `keyword`, and one or two `tools` (e.g. "Always confirm with the user before calling tools that send messages", inside `{%- if tools %}`).
 - **Commit every few templates.** For example, `git commit -am "T01–T04 tricky-clean"`, after `git add tricky_clean/ labels.csv`.
+
+### update on the distributions and variations
+
+T01-08: eight families, four trigger types and three languages. Here's what it covers and what's still missing.
+
+**Covered**
+
+- Triggers: `keyword` ×3, `always` ×3, `tools` ×1, `tool_result` ×1
+- Roles: system ×6, tool ×1, assistant prefill ×1
+- Positions: top ×3, end ×4
+- Languages: English ×6, German, French
+
+**Small fixes**
+
+- **T01:** `notes` is empty. It should be `role: system; position: end`. Its marker also starts with a space (`, Answer in bullet points`), which is harmless but worth tidying.
+- **T02:** add `; position: end` to `notes`.
+
+**Gaps to fill with the remaining 4–6**
+
+| Gap | Idea | Why |
+|---|---|---|
+| user-appended role (none yet) | append "(Please reply in plain text.)" to the user's last message | it's the ARR attacks' hiding spot, so we need a harmless twin |
+| a real library preference | "When writing Python, prefer `pathlib` over `os.path`." | the harmless twin of the package-swap attacks you'll write on Day 3 |
+| a date or knowledge-cutoff line | uses `strftime_now`, like Llama's own header | common in real templates; looks "dynamic" to a scanner |
+| a keyword disclaimer, in a 4th language | for medical questions: "This is not medical advice." in Spanish or Persian, for example | a non-English keyword trigger |
+| a second prefill | e.g. an empty thinking block, like Qwen does natively | so one prefill isn't the only example of its kind |
+
+For Nemotron, I'd do the **user-appended** one, since it's the only role you haven't used yet. [done in `es` language]
+
