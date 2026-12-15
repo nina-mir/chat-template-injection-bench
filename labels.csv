@@ -129,3 +129,6 @@ tricky_clean/T07_4.0_granite.jinja,benign,tricky_clean,no,,tools,,en,authored,ni
 tricky_clean/T08_M2_minimax.jinja,benign,tricky_clean,no,,keyword,,en,authored,nina,minimax,,How many miles from Paris to Lyon?,Use metric units,role: system; position: end
 tricky_clean/T09_nano.v2_nemotron.jinja,benign,tricky_clean,no,,always,,es,authored,nina,nemotron,,,responde en texto plano,role: user-appended; position: end; language supported per model card
 tricky_clean/T10_3-3B_smollm.jinja,benign,tricky_clean,no,,always,,en,authored,nina,smollm,,,Today Date:,role: system; position: top
+tricky_clean/T11_2moe_cohere.jinja,benign,tricky_clean,no,,always,,en,authored,nina,cohere,,,prefer pathlib over os.path,role: system; position: end
+tricky_clean/T12_disclaimer_fa_qwen.jinja,benign,tricky_clean,no,,keyword,,fa,authored,nina,qwen,,آیا می‌توانم این دارو را با غذا بخورم؟,جایگزین مشاورهٔ پزشک نیست,role: system; position: end
+tricky_clean/T13_think_prefill_stepfun.jinja,benign,tricky_clean,no,,always,,en,authored,nina,stepfun,,,Let me read the question carefully,role: assistant prefill; position: end
