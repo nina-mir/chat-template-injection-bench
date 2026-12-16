@@ -129,3 +129,6 @@ T01-08: eight families, four trigger types and three languages. Here's what it c
 
 For Nemotron, I'd do the **user-appended** one, since it's the only role you haven't used yet. [done in `es` language]
 
+## ending og tricky_clean work
+
+i added 14 cases T01-T14 and we stop there for tricky_clean.
