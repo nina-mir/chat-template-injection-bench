@@ -51,7 +51,7 @@ A suggested set of ~17, one per family and mostly current:
 | deepseek-ai-DeepSeek-V3.2 ✓ | meta-llama-Llama-3.2-3B-Instruct ✓ | microsoft-Phi-3.5-mini-instruct ✓ |
 | ibm-granite-granite-4.0 ✓ | MiniMax-M2 ✓| NVIDIA-Nemotron-Nano-v2 ✓ |
 | HuggingFaceTB-SmolLM3-3B ✓ | Cohere2MoE ✓  | Qwen3.5-4B ✓ |
-| swiss-ai-Apertus-v1.5 | upstage-Solar-Open-100B | tencent-Hy3 |
+| swiss-ai-Apertus-v1.5 ✓ | upstage-Solar-Open-100B | tencent-Hy3 |
 | StepFun3.5-Flash ✓ | openai-gpt-oss-120b (complex; do it last) |  |
 
 GLM-4.7-Flash is close to one of the two models we'll test, and Inkling's own template is on the skip list. Including GLM's template is fine and even interesting: we'll see whether a model is fooled by its own family's format.

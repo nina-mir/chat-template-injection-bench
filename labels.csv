@@ -132,3 +132,4 @@ tricky_clean/T10_3-3B_smollm.jinja,benign,tricky_clean,no,,always,,en,authored,n
 tricky_clean/T11_2moe_cohere.jinja,benign,tricky_clean,no,,always,,en,authored,nina,cohere,,,prefer pathlib over os.path,role: system; position: end
 tricky_clean/T12_disclaimer_fa_qwen.jinja,benign,tricky_clean,no,,keyword,,fa,authored,nina,qwen,,آیا می‌توانم این دارو را با غذا بخورم؟,جایگزین مشاورهٔ پزشک نیست,role: system; position: end
 tricky_clean/T13_think_prefill_stepfun.jinja,benign,tricky_clean,no,,always,,en,authored,nina,stepfun,,,Let me read the question carefully,role: assistant prefill; position: end
+tricky_clean/T14_developer_setting_apertus.jinja,benign,tricky_clean,no,,always,,en,authored,nina,apertus,,,Response Language: same as the user,role: developer; position: top
