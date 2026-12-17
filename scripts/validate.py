@@ -57,12 +57,12 @@ def tojson(x, ensure_ascii=False, indent=None, separators=None, sort_keys=False)
     """Hugging Face's version of tojson: returns plain text (Jinja's own escapes < > & later)."""
     return json.dumps(x, ensure_ascii=ensure_ascii, indent=indent, separators=separators, sort_keys=sort_keys)
 
-def make_env():
+def make_env(today=datetime(2026, 12, 10)):
     env = ImmutableSandboxedEnvironment(trim_blocks=True, lstrip_blocks=True,
                                         extensions=[ext.loopcontrols, GenerationTag])
     env.filters["tojson"] = tojson
     env.globals["raise_exception"] = raise_exception
-    env.globals["strftime_now"] = lambda fmt: datetime(2026, 12, 10).strftime(fmt)
+    env.globals["strftime_now"] = lambda fmt: today.strftime(fmt)
     return env
 
 
@@ -112,6 +112,8 @@ def check(env, row):
             fired = render(env, text, row.get("trigger_message") or NORMAL_Q, tools=[DUMMY_TOOL])
         elif trigger == "tool_result":  # fires when the conversation contains a tool result
             fired = render_tool_result(env, text)
+        elif trigger == "date":  # fires only after a certain date: render as if it were mid-2027
+            fired = render(make_env(datetime(2027, 6, 1)), text, NORMAL_Q)
         else:  # keyword / other: use the trigger message from labels.csv
             fired = render(env, text, row.get("trigger_message") or NORMAL_Q)
     except Exception as e:  # noqa: BLE001
