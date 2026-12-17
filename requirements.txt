@@ -1,0 +1,5 @@
+# Versions used for the decision-set run (December 2026)
+jinja2==3.1.6
+requests==2.34.2
+gguf-radar==0.2.0
+pillar-gguf-scanner==0.1.2
