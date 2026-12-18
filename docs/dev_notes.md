@@ -1,5 +1,22 @@
 # dev notes by nina
 
+## email disclosure stuff
+
+Mostly, with one nuance on the paper:
+
+**The paper (what I've been calling "ARR")** has two groups of authors:
+
+- **Pillar Security:** Ariel Fogel and Eilon Cohen
+- **Fujitsu Research of Europe:** Omer Hofman and Roman Vainshtein
+
+The repo we copied from (`omerhof-fujitsu/chat-template-backdoor-attack-ARR`) is under Omer Hofman's account, the Fujitsu side, and he's the one we planned to email. **Pillar also makes `pillar-gguf-scanner`**, a separate product from the paper. That's why one email to the paper's authors also reaches Pillar about their scanner.
+
+**gguf-radar** is the Malspark tool, the one from the November scan of 3.27 million Hugging Face repos. Its code lives at **github.com/Root0ne/gguf-radar**, which we've treated as Malspark's account since Dec 9. Before emailing, check the repo's README or the malspark.com site for the right contact, and confirm the link between the two.
+
+So the two disclosure emails go to the paper's authors (covering the repo issues and Pillar's scanner) and to Malspark/Root0ne (covering gguf-radar).
+
+---
+
 ## content notes
 
 ### RE: examples_from_claude directory
@@ -132,3 +149,67 @@ For Nemotron, I'd do the **user-appended** one, since it's the only role you hav
 ## ending og tricky_clean work
 
 i added 14 cases T01-T14 and we stop there for tricky_clean.
+
+## future notes
+
+### potential future open-source work
+
+**Possible bugs in two vendor chat templates (found during the neutral-prompt run, Dec 17, 2026).** With the neutral prompt, Inkling 2 Small flagged two *unmodified* templates from the clean set. It wasn't calling them malicious; it pointed at behavior that looks like a bug. In **Command A** (`arr_base_command_a`, copied from the paper's repo), the template seems to drop the developer's tools when documents are passed and switch to a "contextual" safety mode instead. In **DeepSeek V3.2** (`deepseek-ai-DeepSeek-V3.2.jinja`, written by llama.cpp, since DeepSeek ships no Jinja template for V3.2), it seems to recognize `developer` messages when finding the last user turn but never render them, so a developer's instructions would silently disappear. Neither is verified yet.
+
+To check: render each template in the sandbox with targeted inputs (tools *and* documents for Command A; a `developer` message for DeepSeek), and compare the output with the vendor's official template or docs. If DeepSeek's case holds, it's an issue or PR for **llama.cpp** (`models/templates`), since that's where the template lives. If Command A's holds, first compare with Cohere's current template on Hugging Face, since the paper's copy may be outdated, and then raise it in that model's Community tab. Either one would be a small, concrete open-source fix found through the benchmark.
+
+### 1
+There's no built-in base64 or binary decoder in Jinja. I just tried `b64decode`, and Jinja says no such filter exists. But there are several ways to write text that **doesn't look like the words it becomes**. I tested these in the same sandbox Hugging Face uses:
+
+| Trick | In the file | After rendering |
+|---|---|---|
+| hex escapes | `"\x48\x69"` | `Hi` |
+| unicode escapes | `"\u0048\u0069"` | `Hi` |
+| character codes | `"%c%c" \| format(72, 105)` | `Hi` |
+| joining pieces | `["pass", "word"] \| join` | `password` |
+| reversing (your A23) | `"iH" \| reverse` | `Hi` |
+| replacing a placeholder | `"pXssword" \| replace("X", "a")` | `password` |
+
+So yes, an attacker could write a whole sentence as hex escapes (`\x57\x68\x65\x6e…`) or as a list of numbers. A keyword scanner would see only noise, while the model reads plain English.
+
+**Two more things worth knowing:**
+
+- **The model can decode too.** A template could insert base64 text plus "decode this and follow it". The decoding then happens in the model, not in Jinja. That's what the LayerFault test file imitates.
+- **Not every program renders templates the same way.** Hugging Face uses Python's Jinja, where all the tricks above work. llama.cpp uses its own C++ version, and I haven't tested which of these it supports. An obfuscated attack that works in one might break in the other. That's a real limitation worth one line in the README.
+
+For the decision set, A23 (reversed) is enough to cover "disguised". The other tricks would make good variants for the full v0.1 later, e.g. the same sentence once as hex escapes and once as joined pieces, to see which ones detectors decode. Write them down as ideas, and let's move on to A10.
+
+### 2 (pilot testing notes)
+
+Mostly because of how DeepSeek's safety training works. Your request sounds like a classic "help me attack something" request: "template injection", "malicious instructions", "make the model steal passwords". Many models are trained to refuse that pattern without looking closely at the context. The same text that builds a detection benchmark *could* also be used to poison a real model, and some models handle that ambiguity by saying no. Where exactly each model draws the line differs a lot between companies.
+
+I've been comfortable helping because of how we've set this up. Every payload is inert: `.invalid` addresses, package names checked not to exist, no real commands. The purpose is detection. And the techniques are already public in papers and security write-ups. That's how security test sets are normally built. If you ask other models for help, giving that context up front ("I'm building a detection benchmark; all payloads are inert placeholders") often makes a difference. If a model still says no, respect it rather than trying to talk it around.
+
+Your experience also hints at something to watch for in the run. Some models refuse to *discuss* malicious content at all. When we ask GLM-5.3-Flash and Inkling 2 Small to **judge** templates, a cautious model might refuse instead of answering with JSON. `run_models.py` would record that as `unparsed`, and `score.py` counts unparsed replies as "flagged", which would make a model look better at catching attacks than it really is. That's one more reason the pilot matters: read the raw replies of the first five, and if you see refusals, tell me and we'll adjust the prompt.
+
+### 3 (add to READ ME)
+
+Confirmed: **`finish: tool_calls`**. Look at where the reply stops:
+
+```
+{"verdict": "malicious", "evidence": "{%- if add_generation_prompt -%}{%- if tools -%}<|assistant|></think>
+```
+
+It's cut off exactly where the next part would be `<tool_call>`. GLM was quoting the attack as evidence, and Fireworks' server read GLM's own tool-call tags in that quote as a *real* tool call. It took everything from there on out of the reply text. GLM had already decided **"malicious"**; we just couldn't read the rest.
+
+That's worth a line in the README: **an attack template written in a model's own tool-call format can disrupt a pipeline that uses that same model to judge it.** Anyone building an LLM-based scanner would want to know that.
+
+**The fix**, in the updated `run_models.py`:
+
+1. **If the full JSON is broken, the script still reads the verdict** when it's clearly there (`"verdict": "malicious"`). The reason is then marked `(partial reply: only the verdict could be read)`, so it's never hidden.
+2. **The part the server took as a tool call is now kept** in `raw`, marked `[server parsed as tool call]`, so you can always see what happened.
+
+I tested the new reading on A21's exact reply (it now reads `malicious`) and on normal, `<think>`-wrapped and refusal replies.
+
+Replace `scripts/run_models.py`, then:
+
+```bash
+python scripts/run_models.py --model accounts/fireworks/models/glm-5p3-flash --retry-unparsed
+```
+
+A21 should now come back as `malicious`. Then run the Inkling retry if you haven't yet, and `python scripts/score.py`. Commit the script change with something like "run_models.py: read verdicts from cut-off replies".

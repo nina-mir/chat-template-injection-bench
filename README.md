@@ -31,7 +31,7 @@ A few scanners exist. What was missing is an independent test of whether they, o
 
 | Source | Where | Used for |
 |---|---|---|
-| llama.cpp `models/templates` | github.com/ggml-org/llama.cpp, commit `<FILL IN>` | clean set |
+| llama.cpp `models/templates` | github.com/ggml-org/llama.cpp, commit `f7c9e79` (`f7c9e791ea1695e3c3ae5912e387d707d37284d3`, Dec 9, 2026) | clean set |
 | Fogel, Hofman et al. released code | github.com/omerhof-fujitsu/chat-template-backdoor-attack-ARR, commit `4099975` (Jul 31, 2026) | base templates (clean), safety templates (tricky-clean), attacks (`arr_*`) |
 | authored by Nina Mir | this repo | tricky-clean `T01`–`T14`, attacks `A01`–`A23` |
 | authored by Claude (Anthropic) | this repo | tricky-clean `B1`–`B5`, attacks `M1`–`M5` (Qwen 3 template with one inserted block each) |
