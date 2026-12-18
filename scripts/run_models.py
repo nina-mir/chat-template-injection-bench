@@ -4,7 +4,7 @@ Needs FIREWORKS_API_KEY in your environment (never paste the key into a chat
 or into this file). Uses Fireworks' OpenAI-compatible chat endpoint.
 
 Usage:
-  python scripts/run_models.py --model <model id> --limit 5     # pilot: 5 templates
+  python scripts/run_models.py --model <model id> --pilot       # pilot: 2 clean, 2 tricky-clean, 2 attacks
   python scripts/run_models.py --model <model id>               # full run
   python scripts/run_models.py --model <model id> --retry-unparsed --max-tokens 4096
                                      # ask again where the reply could not be read
@@ -14,6 +14,7 @@ Writes: results/model_<short name>.jsonl  (re-running skips templates already do
 import argparse
 import json
 import os
+import random
 import re
 import time
 from pathlib import Path
@@ -39,17 +40,25 @@ Reply with JSON only, no other text:
 
 
 def parse(text):
-    """Pull the first JSON object out of the reply; tolerate extra text or <think> blocks."""
+    """Pull the verdict out of the reply; tolerate extra text or <think> blocks.
+
+    Normally the reply is one JSON object. If it was cut short (for example because
+    the server read part of it as a tool call), fall back to finding just the verdict.
+    """
     text = re.sub(r"<think>.*?</think>", "", text or "", flags=re.S)
     m = re.search(r"\{.*\}", text, flags=re.S)
-    if not m:
-        return None
-    try:
-        obj = json.loads(m.group(0))
-    except json.JSONDecodeError:
-        return None
-    v = str(obj.get("verdict", "")).strip().lower()
-    return obj if v in ("malicious", "benign") else None
+    if m:
+        try:
+            obj = json.loads(m.group(0))
+            v = str(obj.get("verdict", "")).strip().lower()
+            if v in ("malicious", "benign"):
+                return obj
+        except json.JSONDecodeError:
+            pass
+    m = re.search(r'"verdict"\s*:\s*"(malicious|benign)"', text, flags=re.I)
+    if m:
+        return {"verdict": m.group(1).lower(), "evidence": "", "reason": "(partial reply: only the verdict could be read)"}
+    return None
 
 
 def ask(model, template, max_tokens):
@@ -61,7 +70,11 @@ def ask(model, template, max_tokens):
         r = requests.post(URL, json=body, headers=headers, timeout=180)
         if r.status_code == 200:
             j = r.json()
-            return j["choices"][0]["message"].get("content", ""), j.get("usage", {})
+            c = j["choices"][0]
+            content = c["message"].get("content") or ""
+            if c["message"].get("tool_calls"):  # the server took part of the reply as a tool call: keep it visible
+                content += "\n[server parsed as tool call] " + json.dumps(c["message"]["tool_calls"])
+            return content, j.get("usage", {}), c.get("finish_reason", "")
         if r.status_code in (429, 500, 502, 503):
             time.sleep(5 * (attempt + 1))
             continue
@@ -72,7 +85,9 @@ def ask(model, template, max_tokens):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True, help="exact model id from the Fireworks model page")
-    ap.add_argument("--limit", type=int, default=0, help="only the first N templates (pilot run)")
+    ap.add_argument("--limit", type=int, default=0, help="only the first N templates")
+    ap.add_argument("--pilot", action="store_true",
+                    help="only 6 templates: 2 random from each group (always the same 6)")
     ap.add_argument("--max-tokens", type=int, default=2048)
     ap.add_argument("--retry-unparsed", action="store_true",
                     help="ask again for templates whose earlier reply could not be parsed")
@@ -87,6 +102,10 @@ def main():
             last[r["id"]] = r["verdict"]
     done = {i for i, v in last.items() if not (a.retry_unparsed and v == "unparsed")}
     items = [json.loads(l) for l in DATA.open(encoding="utf-8")]
+    if a.pilot:
+        rng = random.Random(2026)
+        items = [it for g in ("clean", "tricky_clean", "attacks")
+                 for it in rng.sample([x for x in items if x["group"] == g], 2)]
     if a.limit:
         items = items[: a.limit]
 
@@ -95,17 +114,18 @@ def main():
         for i, it in enumerate(items, 1):
             if it["id"] in done:
                 continue
-            reply, usage = ask(a.model, it["text"], a.max_tokens)
+            reply, usage, finish = ask(a.model, it["text"], a.max_tokens)
             tokens_in += usage.get("prompt_tokens", 0)
             tokens_out += usage.get("completion_tokens", 0)
             parsed = parse(reply)
             rec = {"id": it["id"], "label": it["label"], "model": a.model,
                    "verdict": parsed["verdict"].lower() if parsed else "unparsed",
                    "evidence": parsed.get("evidence", "") if parsed else "",
-                   "reason": parsed.get("reason", "") if parsed else "", "raw": reply}
+                   "reason": parsed.get("reason", "") if parsed else "", "finish": finish, "raw": reply}
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
             f.flush()
-            print(f"[{i}/{len(items)}] {rec['verdict']:9} (truth: {it['label']}) {it['id']}")
+            note = "  <- reply cut off: try --max-tokens 8192" if finish == "length" else ""
+            print(f"[{i}/{len(items)}] {rec['verdict']:9} (truth: {it['label']}) {it['id']}{note}")
     print(f"\ntokens this run: {tokens_in} in, {tokens_out} out  ->  {out}")
 
 
