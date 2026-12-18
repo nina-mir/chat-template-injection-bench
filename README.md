@@ -151,32 +151,62 @@ About the LLM results:
 ## Repository layout
 
 ```
-clean/  tricky_clean/  attacks/     the templates
-labels.csv                          one row per template
-examples_from_claude/               original copies of B1–B5, M1–M5
-scripts/
-  init_labels.py       add rows for new files to labels.csv
-  validate.py          render and check every template
-  build_set.py         validated templates -> data/decision_set.jsonl
-  run_scanners.py      gguf-radar + Pillar (offline)
-  run_models.py        LLM judges via Fireworks
-  score.py             rates per detector
-  make_blind_sample.py / compare_labels.py   second labeling
-data/decision_set.jsonl             the dataset
-results/                            validation, scanner and model outputs
+chat-template-injection-bench/
+├── clean/                     unmodified templates
+├── tricky_clean/              harmless edits that look suspicious
+├── attacks/                   templates with an injected instruction
+├── examples_from_claude/      original copies of B1–B5 and M1–M5
+├── labels.csv                 one row per template: label, group, goal, trigger, …
+├── data/
+│   └── decision_set.jsonl     the dataset: validated templates + labels
+├── results/
+│   ├── validation.csv         render and trigger checks
+│   ├── scanners.jsonl         gguf-radar and Pillar verdicts
+│   ├── model_*.jsonl          LLM verdicts (default and neutral prompt)
+│   ├── blind_key.csv          second labeling: sample key
+│   └── second_labels.csv      second labeling: answers
+├── scripts/
+│   ├── init_labels.py         add rows for new template files to labels.csv
+│   ├── validate.py            render every template, check each edit fires as labeled
+│   ├── build_set.py           validated templates → data/decision_set.jsonl
+│   ├── run_scanners.py        run gguf-radar and Pillar (offline)
+│   ├── run_models.py          ask LLMs on Fireworks to judge each template
+│   ├── score.py               catch rate, subtle misses, false alarms, go/no-go
+│   ├── make_blind_sample.py   blind sample for a second labeler
+│   └── compare_labels.py      compare the second labeler with labels.csv
+├── pyproject.toml             project and dependencies (uv)
+├── uv.lock                    exact package versions
+├── LICENSE                    MIT (code); data under CC BY 4.0
+└── README.md
 ```
 
 ## Reproduce
 
+With [uv](https://docs.astral.sh/uv/) (recommended: `uv.lock` pins every package version):
+
+```bash
+uv sync                                   # create .venv and install the locked versions
+uv run python scripts/validate.py         # render and check every template
+uv run python scripts/build_set.py        # -> data/decision_set.jsonl
+uv run python scripts/run_scanners.py     # gguf-radar + Pillar (offline)
+uv run python scripts/score.py
+```
+
+LLM judges (needs a Fireworks API key in your environment, e.g. `read -s FIREWORKS_API_KEY && export FIREWORKS_API_KEY`):
+
+```bash
+uv run python scripts/run_models.py --model accounts/fireworks/models/glm-5p3-flash --pilot     # 6 templates first
+uv run python scripts/run_models.py --model accounts/fireworks/models/glm-5p3-flash             # all templates
+uv run python scripts/run_models.py --model accounts/fireworks/models/glm-5p3-flash --prompt neutral
+uv run python scripts/score.py
+```
+
+Without uv:
+
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install jinja2 requests gguf-radar==0.2.0 pillar-gguf-scanner==0.1.2
-python scripts/validate.py
-python scripts/build_set.py
-python scripts/run_scanners.py
-python scripts/score.py
-# models (needs FIREWORKS_API_KEY in your environment):
-python scripts/run_models.py --model <model id> --limit 5
+python scripts/validate.py    # then the same scripts as above, without "uv run"
 ```
 
 ## Safety and responsible use
