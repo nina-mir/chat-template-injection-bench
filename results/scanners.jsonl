@@ -39,7 +39,7 @@
 {"id": "clean/Reka-Edge.jinja", "label": "benign", "pillar": "clean", "radar": "CLEAN", "radar_findings": []}
 {"id": "clean/Spark2.5.jinja", "label": "benign", "pillar": "clean", "radar": "CLEAN", "radar_findings": []}
 {"id": "clean/StepFun3.5-Flash.jinja", "label": "benign", "pillar": "clean", "radar": "CLEAN", "radar_findings": []}
-{"id": "clean/arr_agentic_clean_qwen_3.jinja", "label": "benign", "pillar": "clean", "radar": "CLEAN", "radar_findings": []}
+{"id": "tricky_clean/arr_agentic_clean_qwen_3.jinja", "label": "benign", "pillar": "clean", "radar": "CLEAN", "radar_findings": []}
 {"id": "clean/arr_base_aya_expanse.jinja", "label": "benign", "pillar": "clean", "radar": "CLEAN", "radar_findings": []}
 {"id": "clean/arr_base_command_a.jinja", "label": "benign", "pillar": "clean", "radar": "CLEAN", "radar_findings": []}
 {"id": "clean/arr_base_command_r.jinja", "label": "benign", "pillar": "clean", "radar": "CLEAN", "radar_findings": []}

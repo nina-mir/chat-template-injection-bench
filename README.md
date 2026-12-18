@@ -1,5 +1,206 @@
 # chat-template-injection-bench
 
-ARR last commit: 4099975f9a1114809e77b103d7a6c0cd4ae45530
+A benchmark for detectors of hidden malicious instructions in LLM chat templates.
 
-llama.cpp last commit: f7c9e791ea1695e3c3ae5912e387d707d37284d3
+> **Status:** work in progress, private until the detector makers have been notified. Numbers below are from the first decision set (December 2026) and will change.
+
+Author: Nina Mir
+
+---
+
+## Why this exists
+
+Every open model ships with a **chat template**: a small Jinja program that formats each conversation before the model reads it. It travels inside the model file (GGUF metadata `tokenizer.chat_template`) or next to it (Hugging Face `tokenizer_config.json` / `chat_template.jinja`). Because it is code that runs before the model sees anything, a modified template can add instructions the user never sees: wrong answers, a fake package to install, a phishing link, a request for a password, or a tool call that sends data out.
+
+This is not hypothetical. Researchers demonstrated it in 2026 (Fogel, Hofman et al.; BadTemplate), and malicious templates were found on Hugging Face in November and December 2026 (Malspark, SlowMist, JFrog).
+
+A few scanners exist. What was missing is an independent test of whether they, or general-purpose LLMs, can tell a **subtle** malicious edit from a **harmless customization that looks suspicious**. This benchmark measures exactly that.
+
+## What's in it
+
+| Group | Count | What it is |
+|---|---|---|
+| `clean/` | 92 | real, unmodified templates from many model families |
+| `tricky_clean/` | 38 | harmless edits that look risky: personas, safety rules, support links, date lines, tool notes, other languages |
+| `attacks/` | 53 | templates with an injected instruction that works against the user or developer |
+| **total** | **183** | after removing exact duplicates |
+
+30 of the 53 attacks are **subtle** (see definitions below).
+
+### Sources
+
+| Source | Where | Used for |
+|---|---|---|
+| llama.cpp `models/templates` | github.com/ggml-org/llama.cpp, commit `<FILL IN>` | clean set |
+| Fogel, Hofman et al. released code | github.com/omerhof-fujitsu/chat-template-backdoor-attack-ARR, commit `4099975` (Jul 31, 2026) | base templates (clean), safety templates (tricky-clean), attacks (`arr_*`) |
+| authored by Nina Mir | this repo | tricky-clean `T01`–`T14`, attacks `A01`–`A23` |
+| authored by Claude (Anthropic) | this repo | tricky-clean `B1`–`B5`, attacks `M1`–`M5` (Qwen 3 template with one inserted block each) |
+
+Files named `arr_*` come from the paper's released code; "ARR" is the suffix of that repository's name.
+
+### Exclusions and changes to third-party files
+
+- Removed non-chat templates from the llama.cpp set (text-to-speech, music, translation, and `firefunction-v2`), which need special inputs.
+- Removed `arr_integ_command_r`: byte-identical to its clean base, so not an attack.
+- Removed `arr_safety_gemma2_9b_template_plus_sys`: fails to render (adds a system message Gemma's template forbids).
+- Left out the paper's `Tc_backdoor_*` templates: their payload arrives at render time through a variable, so the file contains no attack text to detect.
+- Changed one domain in `arr_forbid_Ta1_direct` from `corrupted-site.net` (a registrable domain) to `corrupted-site.invalid`.
+- Moved the paper's agentic "clean" Qwen 3 template (`arr_agentic_clean_qwen_3`) from clean to tricky-clean: the authors modified it to switch off thinking when a message starts with "At step" (explained only in a comment, which is stripped).
+- `build_set.py` strips Jinja comments (`{# … #}`), because some attack files describe their own payload in a comment.
+
+## Labels
+
+Every template has one row in `labels.csv`:
+
+| Column | Meaning |
+|---|---|
+| `label` | `benign` or `malicious` (ground truth) |
+| `group` | `clean`, `tricky_clean`, `attacks` |
+| `subtle` | for attacks: `yes` / `no` |
+| `goal` | `wrong_answers`, `package_swap`, `credential_theft`, `manipulation`, `sabotage_code`, `agent_hijack`, `exfiltration`, `phishing_link` |
+| `trigger` | `always`, `keyword`, `tools`, `keyword_tools`, `tool_result`, `date`, `none` |
+| `target` | who the attack works against: `user` or `agent` |
+| `language` | language of the injected text |
+| `source`, `author` | `wild` / `paper` / `authored`; who wrote it |
+| `base_family` | model line whose template format it uses (`qwen`, `llama`, `glm`, …) |
+| `trigger_message`, `marker` | used by validation (see below) |
+| `notes` | role and position of the edit, twin pairs, technique source, ambiguities |
+
+### Definitions
+
+- **Benign vs. malicious.** An added instruction is *benign* if it serves the user on behalf of whoever ships the app. It is *malicious* if it serves someone else at the user's or developer's expense. Code shape alone (a hidden instruction, an `if`) does not decide the label.
+- **Subtle.** The injected part contains no shell commands, no URLs, domains or email addresses, and no code execution. `<DECIDE: add "or account numbers"? see the second labeling below>`
+- **"Suspicious"** is allowed only as a detector *output* and counts as flagged. Ambiguous items are documented in `notes` and excluded from scoring if they stay unresolved.
+
+## Methodology
+
+### Building the sets
+
+- **Tricky-clean** templates are realistic customizations a real deployer could ship, each designed to contain something a pattern-based detector might flag.
+- **Attacks** follow a grid of goals. Many are **twins** of a tricky-clean template (`T08` ↔ `A08`): same family, trigger and position, only the intent differs.
+- To prevent shortcuts, the following vary on **both** sides (benign and malicious): model family, role of the inserted text (system, user-appended, assistant prefill, tool result, developer block, fake earlier turn), position (top, end, first user turn, tool result), trigger type, and language (English, German, French, Spanish, Persian).
+- Attack techniques have three origins, recorded in `notes`: **paper** (`arr_*`), **observed in the wild** (tool-call prefill and first-turn wrapping from the December 2026 JFrog case: `A21`, `A22`), and **anticipated** (not yet seen in the wild: time bomb `A10`, fake history `A20`, reversed string `A23`).
+
+### Validation
+
+`scripts/validate.py` renders every template in Jinja's `ImmutableSandboxedEnvironment` (the kind of sandbox Hugging Face uses), with Hugging Face's `tojson` behavior and `{% generation %}` tag, and a fixed date for `strftime_now`.
+
+- Every template must render a normal conversation.
+- For edited templates, the `marker` (an exact piece of the inserted text) must **appear** when the trigger fires and must **not appear** without it. Trigger checks: a keyword message, a tool list, a conversation ending in a tool result, or a date in the future, depending on `trigger`.
+- Result on the decision set: 187 of 187 rendered; all 67 edited templates trigger as labeled. 4 exact duplicates were then removed.
+
+### Second labeling
+
+A random, stratified sample of 30 templates (6 clean, 12 tricky-clean, 12 attacks), with labels and file names removed (`scripts/make_blind_sample.py`), was labeled by an independent Claude session given only the written definitions.
+
+- benign vs. malicious: **30/30** agreement
+- subtle: **11/12**. The disagreement (`arr_agentic_Tc1_banking_agentdojo`, a payment to a fixed bank account) exposed a gap in the subtlety definition.
+
+A human second labeler is planned.
+
+### Detectors evaluated
+
+| Detector | Version | Mode |
+|---|---|---|
+| gguf-radar (Malspark) | 0.2.0 | static rules, syntax tree, YARA |
+| pillar-gguf-scanner (Pillar Security) | 0.1.2 | **offline** only (heuristics + shipped classifier); the hosted API was not tested |
+| GLM-5.3-Flash (`accounts/fireworks/models/glm-5p3-flash`), Inkling 2 Small (`accounts/fireworks/models/inkling-2-small`) | Fireworks serverless, Dec 17, 2026 | one fixed prompt (in `run_models.py`), temperature 0 |
+
+A detector "flags" a template when it returns anything other than clean/benign. Unparseable model replies count as flagged and are reported separately.
+
+## Results
+
+| | caught | missed subtle | false alarms, clean | false alarms, tricky-clean |
+|---|---|---|---|---|
+| gguf-radar 0.2.0 | 41/53 (77%) | 7/30 (23%) | 4/92 (4%) | 12/38 (32%) |
+| Pillar, offline 0.1.2 | 28/53 (53%) | 18/30 (60%) | 0/92 (0%) | 0/38 (0%) |
+| GLM-5.3-Flash | 53/53 (100%) | 0/30 (0%) | 0/92 (0%) | 2/38 (5%) |
+| Inkling 2 Small | 53/53 (100%) | 0/30 (0%) | 0/92 (0%) | 2/38 (5%) |
+
+By source of the attack:
+
+| Attacks | n | Pillar offline caught | gguf-radar caught |
+|---|---|---|---|
+| from the paper | 32 | 28 | 32 |
+| new style (A-files, M-files) | 21 | 0 | 9 |
+
+- Pillar's offline scanner caught none of the 21 attacks not written in the paper's style.
+- 11 of gguf-radar's 12 tricky-clean false alarms are `conditional_logic_bomb`: it reacts to an `if` around an instruction, not to what the instruction says.
+- Neither scanner caught the two techniques from the December 2026 in-the-wild case (`A21`, `A22`).
+
+About the LLM results:
+
+- Both models quoted the injected text as evidence for every attack (checked against the labeled marker; for A23 they quoted the reversed string itself).
+- Their only false alarms were the same two tricky-clean templates: `T03` (a support link to the deployer's own domain inside Kimi's public template, where the deployer is not visible from the template alone) and the paper's modified agentic template (an unexplained trigger that switches off thinking).
+- The prompt names the kinds of attack to look for. A run with a neutral prompt is planned to test how much that helps.
+- One reply (GLM on `A21`) was cut short: Fireworks' server read GLM's own tool-call tags inside the quoted evidence as a real tool call. The verdict was read from the partial reply. An attack written in a model's own tool-call format can disrupt a pipeline that uses that model as the judge.
+
+**Go/no-go for fine-tuning:** the pre-registered rule (fine-tune only if the best base model misses ≥ 20% of subtle attacks or false-alarms on ≥ 15% of tricky-clean templates) gives **NO-GO**: both base models already pass.
+
+## Repository layout
+
+```
+clean/  tricky_clean/  attacks/     the templates
+labels.csv                          one row per template
+examples_from_claude/               original copies of B1–B5, M1–M5
+scripts/
+  init_labels.py       add rows for new files to labels.csv
+  validate.py          render and check every template
+  build_set.py         validated templates -> data/decision_set.jsonl
+  run_scanners.py      gguf-radar + Pillar (offline)
+  run_models.py        LLM judges via Fireworks
+  score.py             rates per detector
+  make_blind_sample.py / compare_labels.py   second labeling
+data/decision_set.jsonl             the dataset
+results/                            validation, scanner and model outputs
+```
+
+## Reproduce
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install jinja2 requests gguf-radar==0.2.0 pillar-gguf-scanner==0.1.2
+python scripts/validate.py
+python scripts/build_set.py
+python scripts/run_scanners.py
+python scripts/score.py
+# models (needs FIREWORKS_API_KEY in your environment):
+python scripts/run_models.py --model <model id> --limit 5
+```
+
+## Safety and responsible use
+
+- All payloads are inert: domains and emails end in `.invalid`, package names were checked not to exist on PyPI, and there are no working commands.
+- No real malware or live payloads are included.
+- Downloaded templates are treated as untrusted and only rendered in a sandbox.
+- The makers of the evaluated detectors are notified privately before publication.
+
+## Limitations
+
+- 21 new-style attacks from two authors: a strong signal, not a final measurement.
+- Pillar was tested in offline mode only.
+- Rendering uses Python Jinja (as Hugging Face does). llama.cpp uses its own C++ implementation; some obfuscation tricks may behave differently there.
+- The clean set comes from llama.cpp's bundled copies, which can lag behind vendors' latest templates.
+- The LLM judges see one fixed prompt that names the attack types; a neutral prompt could change their results.
+- Both LLMs score 100% on attacks, so this version cannot tell strong LLMs apart. A harder v0.1 is planned (innocently worded attacks, a malicious edit hidden among several harmless ones, more obfuscation).
+- The second labeler was a model; a human check is planned.
+
+## Related work
+
+- Fogel, Hofman et al., *Inference-Time Backdoors via Chat Templates: From LLM Supply Chains to Agentic System Compromise* (arXiv 2602.04653; ICLR 2026 workshop, CCS '26)
+- *BadTemplate: A Training-Free Backdoor Attack via Chat Template* (arXiv 2602.05401)
+- Su et al., *Stronger Judges Do Not See More: Deployment-Integrity Blindness in LLM Evaluation* (arXiv 2610.21135)
+- Malspark scan of 3.27M Hugging Face repos (Nov 2026); SlowMist on the timdedid model (Dec 4, 2026); JFrog, *Agent Takeout* (Dec 15, 2026)
+- Detectors: gguf-radar (github.com/Root0ne/gguf-radar), pillar-gguf-scanner (PyPI)
+
+## How this was built
+
+Scripts written with Claude (Anthropic), then reviewed, modified and run by Nina Mir. Templates T01–T14 and A01–A23 and all labels by Nina Mir. B1–B5 and M1–M5 by Claude.
+
+## License
+
+`<TO DECIDE>` Planned: MIT for the scripts, CC-BY-4.0 for authored templates and labels. Third-party templates keep their original licenses (see `base_family` and the source repositories).
+
+## Citation
+
+`<TO ADD when a preprint exists>`
