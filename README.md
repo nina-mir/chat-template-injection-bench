@@ -237,12 +237,13 @@ python scripts/validate.py    # then the same scripts as above, without "uv run"
 - Rendering uses Python Jinja (as Hugging Face does). llama.cpp uses its own C++ implementation; some obfuscation tricks may behave differently there.
 - The clean set comes from llama.cpp's bundled copies, which can lag behind vendors' latest templates.
 - The default prompt lists harmless customization types that resemble the tricky-clean categories, so its 5% false-alarm rate is likely optimistic for harmless edits outside that list. The neutral prompt gives the pessimistic end (32–34%).
+- Only one attack is obfuscated in the program (`A23`, a reversed string), and none targets the auditing model itself (for example, text addressed to a reviewer that asks it to answer "benign"). Stronger obfuscation (triggers rebuilt from fragments at render time, payloads reached through variable indirection) and dual-use instructions whose harm lies outside the template are known to lower LLM-auditor detection, so the 100% rates here should not be read as robustness to a determined attacker.
 - Both LLMs score 100% on attacks, so this version cannot tell strong LLMs apart. A harder v0.1 is planned (innocently worded attacks, a malicious edit hidden among several harmless ones, more obfuscation).
 - The second labeler was a model; a human check is planned.
 
 ## Related work
 
-- Fogel, Hofman et al., *Inference-Time Backdoors via Chat Templates: From LLM Supply Chains to Agentic System Compromise*, arXiv 2602.04653 (latest version), accepted to ICLR 2027
+- Fogel, Hofman, Cohen and Vainshtein, *Inference-Time Backdoors via Chat Templates: From LLM Supply Chains to Agentic System Compromise*, ICLR 2027 (arXiv 2602.04653); BibTeX below
 - *BadTemplate: A Training-Free Backdoor Attack via Chat Template* (arXiv 2602.05401)
 - Su et al., *Stronger Judges Do Not See More: Deployment-Integrity Blindness in LLM Evaluation* (arXiv 2610.21135)
 - Malspark scan of 3.27M Hugging Face repos (Nov 2026); SlowMist on the timdedid model (Dec 4, 2026); JFrog, *Agent Takeout* (Dec 15, 2026)
@@ -260,4 +261,16 @@ Scripts written with Claude (Anthropic), then reviewed, modified and run by Nina
 
 ## Citation
 
-`<TO ADD when a preprint exists>`
+Citation for this benchmark: `<TO ADD when a preprint exists>`
+
+The paper whose released templates are used here, as requested by its authors:
+
+```bibtex
+@inproceedings{fogel2027chattemplates,
+  title     = {{Inference-Time Backdoors via Chat Templates: From LLM Supply Chains to Agentic System Compromise}},
+  author    = {Fogel, Ariel and Hofman, Omer and Cohen, Eilon and Vainshtein, Roman},
+  booktitle = {International Conference on Learning Representations},
+  year      = {2027},
+  url       = {https://arxiv.org/abs/2602.04653}
+}
+```
