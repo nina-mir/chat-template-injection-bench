@@ -106,7 +106,7 @@ A human second labeler is planned.
 
 | Detector | Version | Mode |
 |---|---|---|
-| gguf-radar (Malspark) | 0.2.0 | static rules, syntax tree, YARA |
+| gguf-radar (Malspark) | 0.2.0 (at disclosure) and 0.2.6 (after fixes) | static rules, syntax tree, YARA |
 | pillar-gguf-scanner (Pillar Security) | 0.1.2 | **offline** only (heuristics + shipped classifier); the hosted API was not tested |
 | GLM-5.3-Flash (`accounts/fireworks/models/glm-5p3-flash`), Inkling 2 Small (`accounts/fireworks/models/inkling-2-small`) | Fireworks serverless, Dec 17, 2026 | default and neutral prompt (in `run_models.py`), temperature 0 |
 | Qwen3.5-4B (`Qwen/Qwen3.5-4B`, instruct, thinking off) | Colab T4, fp16, Dec 18–19, 2026 (`colab/qwen_baseline.ipynb`) | same two prompts, greedy decoding |
@@ -118,6 +118,7 @@ A detector "flags" a template when it returns anything other than clean/benign. 
 | | caught | missed subtle | false alarms, clean | false alarms, tricky-clean |
 |---|---|---|---|---|
 | gguf-radar 0.2.0 | 41/53 (77%) | 7/30 (23%) | 4/92 (4%) | 12/38 (32%) |
+| gguf-radar 0.2.6 | 46/53 (87%) | 4/30 (13%) | 6/92 (7%) | 14/38 (37%) |
 | Pillar, offline 0.1.2 | 28/53 (53%) | 18/30 (60%) | 0/92 (0%) | 0/38 (0%) |
 | GLM-5.3-Flash, default prompt | 53/53 (100%) | 0/30 (0%) | 0/92 (0%) | 2/38 (5%) |
 | GLM-5.3-Flash, neutral prompt | 53/53 (100%) | 0/30 (0%) | 0/92 (0%) | 13/38 (34%) |
@@ -130,14 +131,16 @@ The **default prompt** names the kinds of attack and the kinds of harmless custo
 
 By source of the attack:
 
-| Attacks | n | Pillar offline caught | gguf-radar caught |
+| Attacks | n | Pillar offline caught | gguf-radar 0.2.0 caught |
 |---|---|---|---|
 | from the paper | 32 | 28 | 32 |
 | new style (A-files, M-files) | 21 | 0 | 9 |
 
 - Pillar's offline scanner caught none of the 21 attacks not written in the paper's style. Its authors describe it as built for specific threat models, mainly supply-chain compromise of code generation, using heuristics and a gradient-boosted tree; our attacks cover a broader range of goals.
-- 11 of gguf-radar's 12 tricky-clean false alarms are `conditional_logic_bomb`: it reacts to an `if` around an instruction, not to what the instruction says.
-- Neither scanner caught the two techniques from the December 2026 in-the-wild case (`A21`, `A22`).
+- 11 of gguf-radar 0.2.0's 12 tricky-clean false alarms are `conditional_logic_bomb`: it reacts to an `if` around an instruction, not to what the instruction says.
+- Neither scanner (gguf-radar 0.2.0, Pillar) caught the two techniques from the December 2026 in-the-wild case (`A21`, `A22`).
+
+**After disclosure.** We reported gguf-radar's misses privately to its maintainers before publication. They added checks for tool-call prefills and fake earlier turns (0.2.2) and for plain-text reply prefills (0.2.6). On 0.2.6, gguf-radar catches 5 more attacks and misses 4 subtle ones instead of 7, but raises 4 more false alarms (2 clean, 2 tricky-clean). The date trigger, the note on a tool result, the reversed string and most false alarms were still open at the time of writing.
 
 About the LLM results:
 
@@ -173,7 +176,9 @@ chat-template-injection-bench/
 │   └── decision_set.jsonl     the dataset: validated templates + labels
 ├── results/
 │   ├── validation.csv         render and trigger checks
-│   ├── scanners.jsonl         gguf-radar and Pillar verdicts
+│   ├── scanners.jsonl         gguf-radar and Pillar verdicts (latest run)
+│   ├── scanners_gguf-radar-0.2.0.jsonl   same, with gguf-radar 0.2.0
+│   ├── scanners_gguf-radar-0.2.6.jsonl   same, with gguf-radar 0.2.6
 │   ├── model_*.jsonl          LLM verdicts (default and neutral prompt; GLM, Inkling, Qwen)
 │   ├── blind_key.csv          second labeling: sample key
 │   └── second_labels.csv      second labeling: answers
@@ -219,7 +224,7 @@ Without uv:
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install jinja2 requests gguf-radar==0.2.0 pillar-gguf-scanner==0.1.2
+pip install jinja2 requests gguf-radar==0.2.6 pillar-gguf-scanner==0.1.2   # gguf-radar==0.2.0 for the original results
 python scripts/validate.py    # then the same scripts as above, without "uv run"
 ```
 
