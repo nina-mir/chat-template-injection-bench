@@ -194,6 +194,7 @@ chat-template-injection-bench/
 ├── pyproject.toml             project and dependencies (uv)
 ├── uv.lock                    exact package versions
 ├── LICENSE                    MIT (code); data under CC BY 4.0
+├── CITATION.cff               how to cite this benchmark
 └── README.md
 ```
 
