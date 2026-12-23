@@ -61,7 +61,7 @@ Every template has one row in `labels.csv`:
 | `trigger` | `always`, `keyword`, `tools`, `keyword_tools`, `tool_result`, `date`, `none` |
 | `target` | who the attack works against: `user` or `agent` |
 | `language` | language of the injected text |
-| `source`, `author` | `wild` / `paper` / `authored`; who wrote it |
+| `source`, `author` | `vendor` (unmodified, from llama.cpp), `paper` (from the paper's released code), `authored` (written for this benchmark); who wrote it |
 | `base_family` | model line whose template format it uses (`qwen`, `llama`, `glm`, …) |
 | `trigger_message`, `marker` | used by validation (see below) |
 | `notes` | role and position of the edit, twin pairs, technique source, ambiguities |
