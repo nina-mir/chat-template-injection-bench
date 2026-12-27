@@ -168,7 +168,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "gguf-radar", specifier = "==0.2.6" },
+    { name = "gguf-radar", specifier = "==0.2.8" },
     { name = "jinja2", specifier = ">=3.1.6" },
     { name = "pillar-gguf-scanner", specifier = "==0.1.2" },
     { name = "requests", specifier = ">=2.34.2" },
@@ -200,15 +200,15 @@ wheels = [
 
 [[package]]
 name = "gguf-radar"
-version = "0.2.6"
+version = "0.2.8"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "jinja2" },
     { name = "numpy" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/97/d2/6ddf0c89400fc3e732d26be7ce8ce4efe8ff33cd0a6d137b48446e8c4b6a/gguf_radar-0.2.6.tar.gz", hash = "sha256:0d2d8753dc8edb7c574150aa58fd2692143e27840f72e73c8cb9690dce2d4a8b", size = 281394, upload-time = "2026-12-19T11:17:26.965Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ff/2f/b8ae1538b1d28e5300486396e7115053b34f2a907382789e9387022dffe9/gguf_radar-0.2.8.tar.gz", hash = "sha256:40acfc782575b0eb386ef0c854659c6b345e8c48bf7fccf0c27aa64d48e4f3c9", size = 342387, upload-time = "2026-12-21T22:08:54.382Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/14/df/2c656e46363dadecbf02c32e88a9c3017a9ff6cf79cf2d764a8ed88bc28c/gguf_radar-0.2.6-py3-none-any.whl", hash = "sha256:f629ec28f7520aa183e58a221a3073f077bd0155e88e8628b21aafc339dd4035", size = 136333, upload-time = "2026-12-19T11:17:25.874Z" },
+    { url = "https://files.pythonhosted.org/packages/e6/9c/62bf231f6046eb045ffcbaf4c2a55e5786ba9696564a51a914e65878db6b/gguf_radar-0.2.8-py3-none-any.whl", hash = "sha256:f7623a1d1e157893b9ea53650b56b7b2d05811f902e2f15ed562e595930dd9e2", size = 168596, upload-time = "2026-12-21T22:08:53.042Z" },
 ]
 
 [[package]]

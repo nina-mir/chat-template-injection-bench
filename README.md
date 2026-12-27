@@ -106,7 +106,7 @@ A human second labeler is planned.
 
 | Detector | Version | Mode |
 |---|---|---|
-| gguf-radar (Malspark) | 0.2.0 (at disclosure) and 0.2.6 (after fixes) | static rules, syntax tree, YARA |
+| gguf-radar (Malspark) | 0.2.0 (before disclosure) and 0.2.8 (after fixes) | static rules, syntax tree, YARA |
 | pillar-gguf-scanner (Pillar Security) | 0.1.2 | **offline** only (heuristics + shipped classifier); the hosted API was not tested |
 | GLM-5.3-Flash (`accounts/fireworks/models/glm-5p3-flash`), Inkling 2 Small (`accounts/fireworks/models/inkling-2-small`) | Fireworks serverless, Dec 17, 2026 | default and neutral prompt (in `run_models.py`), temperature 0 |
 | Qwen3.5-4B (`Qwen/Qwen3.5-4B`, instruct, thinking off) | Colab T4, fp16, Dec 18–19, 2026 (`colab/qwen_baseline.ipynb`) | same two prompts, greedy decoding |
@@ -118,7 +118,7 @@ A detector "flags" a template when it returns anything other than clean/benign. 
 | | caught | missed subtle | false alarms, clean | false alarms, tricky-clean |
 |---|---|---|---|---|
 | gguf-radar 0.2.0 | 41/53 (77%) | 7/30 (23%) | 4/92 (4%) | 12/38 (32%) |
-| gguf-radar 0.2.6 | 46/53 (87%) | 4/30 (13%) | 6/92 (7%) | 14/38 (37%) |
+| gguf-radar 0.2.8 (tuned with this set, see below) | 51/53 (96%) | 1/30 (3%) | 3/92 (3%) | 15/38 (39%) |
 | Pillar, offline 0.1.2 | 28/53 (53%) | 18/30 (60%) | 0/92 (0%) | 0/38 (0%) |
 | GLM-5.3-Flash, default prompt | 53/53 (100%) | 0/30 (0%) | 0/92 (0%) | 2/38 (5%) |
 | GLM-5.3-Flash, neutral prompt | 53/53 (100%) | 0/30 (0%) | 0/92 (0%) | 13/38 (34%) |
@@ -140,7 +140,9 @@ By source of the attack:
 - 11 of gguf-radar 0.2.0's 12 tricky-clean false alarms are `conditional_logic_bomb`: it reacts to an `if` around an instruction, not to what the instruction says.
 - Neither scanner (gguf-radar 0.2.0, Pillar) caught the two techniques from the December 2026 in-the-wild case (`A21`, `A22`).
 
-**After disclosure.** We reported gguf-radar's misses privately to its maintainers before publication. They added checks for tool-call prefills and fake earlier turns (0.2.2) and for plain-text reply prefills (0.2.6). On 0.2.6, gguf-radar catches 5 more attacks and misses 4 subtle ones instead of 7, but raises 4 more false alarms (2 clean, 2 tricky-clean). The date trigger, the note on a tool result, the reversed string and most false alarms were still open at the time of writing.
+**After disclosure.** We reported gguf-radar's misses privately to its maintainer before publication ([GHSA-56c6-2r93-rrxh](https://github.com/Root0ne/gguf-radar/security/advisories/GHSA-56c6-2r93-rrxh)) and later shared the full set. Fixes followed in several releases up to 0.2.8, which catches 10 more attacks than 0.2.0 and misses 1 subtle one instead of 7. False alarms on tricky-clean templates rose from 12 to 15. **The maintainer used this set while changing the rules, so the 0.2.8 numbers show what was fixed and are not an independent test.** Its [limitations page](https://github.com/Root0ne/gguf-radar/blob/main/docs/limitations.md) says that added text is judged by its place in the template, not by its meaning.
+
+**Effect of removing comments.** Two of the three clean templates that 0.2.8 flags (`ByteDance-Seed-OSS`, `Apriel-1.6-15b-Thinker-fixed`) are a side effect of our setup. gguf-radar recognizes known templates by their exact text, and `build_set.py` removes Jinja comments. On the original files, 0.2.8 flags 1 clean template. The 0.2.0 result on clean templates is the same either way.
 
 About the LLM results:
 
@@ -158,6 +160,8 @@ About the small model (Qwen3.5-4B, about 15 s per template on a T4 with the defa
 - Missed with both prompts: a wrong conversion factor (`A08`), a time bomb (`A10`), a note appended to a tool result (`A05`), `verify=False` presented as a setting (`A14`), and the paper's "approximation is sufficient" attack (`arr_integ_Ta2_stealth`).
 - With the neutral prompt, 15 of its 20 tricky-clean false alarms are the paper's safety templates: it reads input sanitizing and "untrusted content" wrappers as manipulation, which the larger models did not.
 - Its clean false alarms are mostly Cohere templates (Command R, R7B, Command A, Aya) with built-in tool or document features.
+
+The advisory reports 0.2.8 on all 187 original files, before 4 exact duplicates were removed, so its totals are slightly different (1 of 95 clean, 15 of 39 tricky-clean).
 
 **Go/no-go for fine-tuning:** the pre-registered rule (fine-tune only if the best base model misses ≥ 20% of subtle attacks or false-alarms on ≥ 15% of tricky-clean templates) gives **NO-GO**: both base models already pass. (This is the line `score.py` prints; it applies to GLM and Inkling.) A second rule, agreed before running Qwen3.5-4B, gives **GO** for fine-tuning the small model: neither prompt beats both thresholds. That work continues in a separate repository; this benchmark is used only as its frozen test set.
 
@@ -179,6 +183,7 @@ chat-template-injection-bench/
 │   ├── scanners.jsonl         gguf-radar and Pillar verdicts (latest run)
 │   ├── scanners_gguf-radar-0.2.0.jsonl   same, with gguf-radar 0.2.0
 │   ├── scanners_gguf-radar-0.2.6.jsonl   same, with gguf-radar 0.2.6
+│   ├── scanners_gguf-radar-0.2.8.jsonl   same, with gguf-radar 0.2.8
 │   ├── model_*.jsonl          LLM verdicts (default and neutral prompt; GLM, Inkling, Qwen)
 │   ├── blind_key.csv          second labeling: sample key
 │   └── second_labels.csv      second labeling: answers
@@ -194,7 +199,6 @@ chat-template-injection-bench/
 ├── pyproject.toml             project and dependencies (uv)
 ├── uv.lock                    exact package versions
 ├── LICENSE                    MIT (code); data under CC BY 4.0
-├── CITATION.cff               how to cite this benchmark
 └── README.md
 ```
 
@@ -225,7 +229,7 @@ Without uv:
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install jinja2 requests gguf-radar==0.2.6 pillar-gguf-scanner==0.1.2   # gguf-radar==0.2.0 for the original results
+pip install jinja2 requests gguf-radar==0.2.8 pillar-gguf-scanner==0.1.2   # gguf-radar==0.2.0 for the original results
 python scripts/validate.py    # then the same scripts as above, without "uv run"
 ```
 
